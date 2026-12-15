@@ -129,3 +129,98 @@ export function applyProject({ line, page, current, edit, stem }) {
 
   return { line, page: outPage, files, notes, changedPage: outPage !== page };
 }
+
+// ---- Editable texts of the general pages (home, about) ----
+
+const R = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const LATIN = /([A-Za-z][A-Za-z0-9]*(?:[ .&'+\-][A-Za-z0-9]+)*|;\))/g;
+
+export const PAGE_SPECS = {
+  "index.html": {
+    label: "עמוד הבית",
+    slots: [
+      { label: "כותרת הדף בלשונית הדפדפן", kind: "title" },
+      { label: "תיאור לגוגל", kind: "metaDesc" },
+      { label: "כותרת פתיחה (מילה בסוגריים מסולסלים תופיע בצבע)", tag: "h2", attr: null, nth: 0, marks: true },
+      { label: "טקסט פתיחה", tag: "p", attr: 'class="intro-copy"', nth: 0 },
+      { label: "כיתוב מעל העבודות", tag: "p", attr: 'class="eyebrow"', nth: 0 },
+      { label: "כיתוב מעל טופס יצירת הקשר", tag: "p", attr: 'class="eyebrow"', nth: 1 },
+      { label: "כותרת טופס יצירת הקשר", tag: "a", attr: 'class="contact-title"', nth: 0, marks: true },
+      { label: "כותרת חלון התודה", tag: "h2", attr: 'id="thanksTitle"', nth: 0 },
+      { label: "טקסט חלון התודה", tag: "p", attr: null, nth: 0 },
+    ],
+  },
+  "about.html": {
+    label: "אודות",
+    slots: [
+      { label: "כותרת הדף בלשונית הדפדפן", kind: "title" },
+      { label: "תיאור לגוגל", kind: "metaDesc" },
+      { label: "כיתוב קטן מעל הכותרת", tag: "p", attr: 'class="case-kicker"', nth: 0 },
+      { label: "כותרת", tag: "h1", attr: 'class="case-title"', nth: 0 },
+      { label: "פסקת פתיחה", tag: "p", attr: 'class="about-lead"', nth: 0 },
+      ...[0, 1, 2, 3, 4].map(i => ({ label: "תגית " + (i + 1), tag: "li", attr: null, nth: i })),
+      ...[0, 1, 2, 3].flatMap(i => [
+        { label: "כותרת חלק " + (i + 1), tag: "h2", attr: 'class="about-heading"', nth: i },
+        { label: "טקסט חלק " + (i + 1), tag: "p", attr: null, nth: i },
+      ]),
+      { label: "כותרת הקריאה לפעולה", tag: "h2", attr: 'id="about-cta-title"', nth: 0 },
+      { label: "טקסט הקריאה לפעולה", tag: "p", attr: 'class="about-cta-text"', nth: 0 },
+    ],
+  },
+};
+
+export function richToText(inner, marks) {
+  let s = inner.replace(/<span dir="ltr">(.*?)<\/span>/gs, "$1").replace(/<br\s*\/?>/gi, "\n");
+  if (marks) s = s.replace(/<span>(.*?)<\/span>/gs, "{$1}");
+  return decode(s).trim();
+}
+
+export function textToRich(text, marks) {
+  let out = "";
+  text.trim().split(LATIN).forEach((part, i) => { out += i % 2 ? `<span dir="ltr">${escapeHtml(part)}</span>` : escapeHtml(part); });
+  out = out.replace(/\r?\n/g, "<br>");
+  if (marks) out = out.replace(/\{(.*?)\}/gs, "<span>$1</span>");
+  return out;
+}
+
+function locate(html, slot) {
+  if (slot.kind === "title") {
+    const m = /<title>(.*?)<\/title>/s.exec(html);
+    return m && { start: m.index + 7, end: m.index + 7 + m[1].length, inner: m[1] };
+  }
+  if (slot.kind === "metaDesc") {
+    const m = /<meta name="description" content="(.*?)">/s.exec(html);
+    return m && { start: m.index + m[0].indexOf('content="') + 9, end: m.index + m[0].indexOf('content="') + 9 + m[1].length, inner: m[1] };
+  }
+  const open = slot.attr ? `<${slot.tag}\\s[^>]*${R(slot.attr)}[^>]*>` : `<${slot.tag}>`;
+  const re = new RegExp(`(${open})(.*?)</${slot.tag}>`, "gs");
+  let m, i = 0;
+  while ((m = re.exec(html))) {
+    if (i++ === slot.nth) return { start: m.index + m[1].length, end: m.index + m[1].length + m[2].length, inner: m[2] };
+  }
+  return null;
+}
+
+export function readPageTexts(html, spec) {
+  return spec.slots.map(slot => {
+    const f = locate(html, slot);
+    if (!f) return null;
+    return slot.kind ? decode(f.inner).trim() : richToText(f.inner, slot.marks);
+  });
+}
+
+export function applyPageTexts(html, spec, texts) {
+  const notes = [];
+  let out = html;
+  spec.slots.forEach((slot, i) => {
+    if (texts[i] == null) return;
+    const f = locate(out, slot);
+    if (!f) return;
+    const current = slot.kind ? decode(f.inner).trim() : richToText(f.inner, slot.marks);
+    if (texts[i].trim() === current) return;
+    const rich = slot.kind === "title" ? escapeHtml(texts[i].trim()) : slot.kind === "metaDesc" ? escapeHtml(texts[i].trim()).replace(/"/g, "&quot;") : textToRich(texts[i], slot.marks);
+    out = out.slice(0, f.start) + rich + out.slice(f.end);
+    notes.push(slot.label);
+  });
+  return { html: out, notes };
+}

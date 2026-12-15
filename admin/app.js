@@ -1,4 +1,4 @@
-import { TAGS, applyProject, parsePage, parseScript } from "./core.js";
+import { PAGE_SPECS, TAGS, applyPageTexts, applyProject, parsePage, parseScript, readPageTexts } from "./core.js";
 
 const $ = id => document.getElementById(id);
 const grid = $("grid");
@@ -11,6 +11,7 @@ const ROLE = { kicker: "כיתוב קטן", title: "כותרת", text: "טקסט
 let scriptText = "";
 let parsed = null;
 let projects = [];     // { entry, html, page, original, state }
+let pages = [];        // { url, spec, html, original, state } for the home and about pages
 let icons = {};
 
 const say = (text, isError = false) => { msg.textContent = text; msg.classList.toggle("err", isError); };
@@ -33,11 +34,12 @@ const fresh = (entry, page) => ({
 });
 const clone = o => JSON.parse(JSON.stringify(o));
 const isChanged = p => JSON.stringify(p.state) !== JSON.stringify(p.original);
-const changedCount = () => projects.filter(isChanged).length;
+const isPageChanged = pg => JSON.stringify(pg.state) !== JSON.stringify(pg.original);
+const changedCount = () => projects.filter(isChanged).length + pages.filter(isPageChanged).length;
 
 function refreshBar() {
   const n = changedCount();
-  countEl.textContent = n ? `${n} פרוייקטים שונו` : "אין שינויים";
+  countEl.textContent = n ? `${n} פריטים שונו` : "אין שינויים";
   publishBtn.disabled = !n;
   resetBtn.disabled = !n;
   if (typeof renderList === "function" && sideList) renderList();
@@ -206,11 +208,33 @@ function buildCard(p) {
   }
 }
 
+function buildPageCard(pg) {
+  const card = document.createElement("article");
+  card.className = "card";
+  const touch = () => { card.classList.toggle("changed", isPageChanged(pg)); refreshBar(); };
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "close-card";
+  closeBtn.textContent = "סגירת הכרטיס ✕";
+  closeBtn.addEventListener("click", () => { open.delete(pg.url); renderOpen(); });
+  const h = document.createElement("h4");
+  h.textContent = pg.spec.label;
+  card.append(closeBtn, h);
+  pg.spec.slots.forEach((slot, i) => {
+    if (pg.state[i] == null) return;
+    const long = slot.kind === "metaDesc" || pg.state[i].length > 60 || pg.state[i].includes("\n");
+    card.append(field(slot.label, pg.state[i], v => { pg.state[i] = v; touch(); }, long));
+  });
+  touch();
+  return card;
+}
+
 function renderOpen() {
   grid.replaceChildren();
-  projects.filter(p => open.has(p.entry.url)).forEach(p => {
-    if (!cards.has(p.entry.url)) cards.set(p.entry.url, buildCard(p));
-    grid.append(cards.get(p.entry.url));
+  [...pages, ...projects].filter(x => open.has(x.url || x.entry.url)).forEach(x => {
+    const key = x.url || x.entry.url;
+    if (!cards.has(key)) cards.set(key, x.entry ? buildCard(x) : buildPageCard(x));
+    grid.append(cards.get(key));
   });
   if (!open.size) {
     const n = document.createElement("div");
@@ -224,6 +248,30 @@ function renderOpen() {
 function renderList() {
   const q = $("search").value.trim().toLowerCase();
   sideList.replaceChildren();
+  const heading = text => { const h = document.createElement("div"); h.className = "side-h"; h.textContent = text; sideList.append(h); };
+  const pageRows = pages.filter(pg => !q || pg.spec.label.toLowerCase().includes(q));
+  if (pageRows.length) heading("דפי האתר");
+  pageRows.forEach(pg => {
+    const url = pg.url;
+    const row = document.createElement("div");
+    row.className = "row" + (open.has(url) ? " open" : "") + (isPageChanged(pg) ? " changed" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = open.has(url);
+    cb.title = "פתיחה במקביל";
+    cb.setAttribute("aria-label", "פתיחה במקביל: " + pg.spec.label);
+    cb.addEventListener("change", () => { if (cb.checked) open.add(url); else open.delete(url); renderOpen(); });
+    const b = document.createElement("button");
+    b.type = "button";
+    const t = document.createElement("span");
+    t.className = "t";
+    t.textContent = pg.spec.label;
+    b.append(t);
+    b.addEventListener("click", () => { open.clear(); open.add(url); renderOpen(); window.scrollTo({ top: 0 }); });
+    row.append(cb, b);
+    sideList.append(row);
+  });
+  if (projects.length) heading("פרוייקטים");
   projects.forEach(p => {
     const url = p.entry.url;
     const text = (p.state.title + " " + p.state.client).toLowerCase();
@@ -253,7 +301,7 @@ function renderList() {
 
 function render() {
   cards.clear();
-  const keep = [...open].filter(u => projects.some(p => p.entry.url === u));
+  const keep = [...open].filter(u => projects.some(p => p.entry.url === u) || pages.some(pg => pg.url === u));
   open.clear();
   keep.forEach(u => open.add(u));
   if (!open.size && projects.length) open.add(projects[0].entry.url);
@@ -277,6 +325,11 @@ async function load() {
     }
   }));
   projects = loaded.filter(Boolean);
+  pages = await Promise.all(Object.entries(PAGE_SPECS).map(async ([url, spec]) => {
+    const html = await readText(url);
+    const texts = readPageTexts(html, spec);
+    return { url, spec, html, original: texts, state: clone(texts) };
+  }));
   render();
   say("");
 }
@@ -296,6 +349,11 @@ async function publish() {
       if (r.changedPage) files.push({ path: p.entry.url, text: r.page });
       files.push(...r.files);
       notes.push(`${p.state.title}: ${r.notes.join(", ") || "עדכון"}`);
+    }
+    for (const pg of pages.filter(isPageChanged)) {
+      const r = applyPageTexts(pg.html, pg.spec, pg.state);
+      if (r.html !== pg.html) files.push({ path: pg.url, text: r.html });
+      notes.push(`${pg.spec.label}: ${r.notes.join(", ") || "עדכון"}`);
     }
     files.push({ path: "script.js", text: lines.join(parsed.eol) });
     say("מפרסמת…");
@@ -319,6 +377,7 @@ $("closeAll").addEventListener("click", () => { open.clear(); renderOpen(); });
 resetBtn.addEventListener("click", () => {
   if (!confirm("לבטל את כל השינויים שלא פורסמו?")) return;
   projects.forEach(p => { p.state = clone(p.original); });
+  pages.forEach(pg => { pg.state = clone(pg.original); });
   render();
 });
 window.addEventListener("beforeunload", e => { if (changedCount()) { e.preventDefault(); e.returnValue = ""; } });
