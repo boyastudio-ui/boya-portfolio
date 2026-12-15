@@ -376,14 +376,28 @@ if (contactForm) {
       missing[0].focus();
       return;
     }
-    const body = [
-      `שם: ${fields.name}`,
-      `אימייל: ${fields.email}`,
-      `עסק או מוצר: ${fields.business || "-"}`,
-      "",
-      `תיאור הפרויקט: ${fields.description || "-"}`
-    ].join("\n");
-    note.textContent = "נפתחת תוכנת המייל שלך עם ההודעה מוכנה לשליחה.";
-    window.location.href = `mailto:boyastudio@gmail.com?subject=${encodeURIComponent(`פנייה חדשה מהאתר: ${fields.name}`)}&body=${encodeURIComponent(body)}`;
+    const button = contactForm.querySelector("button[type=submit]");
+    if (button) button.disabled = true;
+    note.textContent = "שולחת…";
+    fetch("https://formspree.io/f/mwlbbadv", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        name: fields.name,
+        email: fields.email,
+        _replyto: fields.email,
+        _subject: `פנייה חדשה מהאתר: ${fields.name}`,
+        business: fields.business || "-",
+        description: fields.description || "-"
+      })
+    }).then(res => {
+      if (!res.ok) throw new Error(res.status);
+      contactForm.reset();
+      note.textContent = "תודה! ההודעה נשלחה, ואחזור אליכם בקרוב.";
+    }).catch(() => {
+      note.textContent = "השליחה נכשלה. אפשר לכתוב לי ישירות ל־boyastudio@gmail.com.";
+    }).finally(() => {
+      if (button) button.disabled = false;
+    });
   });
 }
