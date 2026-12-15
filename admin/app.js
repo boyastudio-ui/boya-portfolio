@@ -1,4 +1,6 @@
 import { PAGE_SPECS, TAGS, applyPageTexts, applyProject, parsePage, parseScript, readPageTexts } from "./core.js";
+import { addBlock, applyModel, applyTileTexts, blockSummary, blocksOf, makeModel, mediaIn, mediaInfo, moveBlock, moveBlockTo, removeBlock, removeMedia, replaceMedia, setAlt } from "./gallery.js";
+import { blobToBase64, processImage, processVideo, uid } from "./media.js";
 
 const $ = id => document.getElementById(id);
 const grid = $("grid");
@@ -30,7 +32,7 @@ const readText = async path => (await api("/api/file?path=" + encodeURIComponent
 
 const fresh = (entry, page) => ({
   title: entry.title, client: entry.client, tags: [...entry.tags], hidden: entry.hidden, lead: page.lead,
-  tiles: page.tiles.map(t => t.items.map(i => i.text)), logo: entry.logo || null, clientLogo: entry.clientLogo || null,
+  tiles: page.tiles.map(t => t.items.map(i => i.text)), logo: entry.logo || null, clientLogo: entry.clientLogo || null, galleryRev: 0,
 });
 const clone = o => JSON.parse(JSON.stringify(o));
 const isChanged = p => JSON.stringify(p.state) !== JSON.stringify(p.original);
@@ -203,9 +205,179 @@ function buildCard(p) {
     closeBtn.className = "close-card";
     closeBtn.textContent = "סגירת הכרטיס ✕";
     closeBtn.addEventListener("click", () => { open.delete(p.entry.url); renderOpen(); });
-    card.append(closeBtn, head, logos, chips, lead, tilesTitle, tiles);
+    card.append(closeBtn, head, logos, chips, lead, tilesTitle, tiles, buildGallery(p, touch));
     return card;
   }
+}
+
+function pickFile(accept, onFile) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = accept;
+  input.addEventListener("change", () => { if (input.files[0]) onFile(input.files[0]); });
+  input.click();
+}
+
+function buildGallery(p, touch) {
+  const wrap = document.createElement("section");
+  wrap.className = "gal";
+  const mediaDir = (() => {
+    const first = [...mediaIn(p.model.root), ...mediaIn(p.model.cover)].map(el => mediaInfo(el).src).find(s => /\//.test(s) && !/^(https?:)?\/\//.test(s));
+    const dir = first ? first.slice(0, first.lastIndexOf("/")) : "";
+    return dir && !dir.includes("__") ? dir : "assets/uploads/" + p.entry.url.replace(/\.html$/, "");
+  })();
+  const thumbSrc = path => p.pending.get(path)?.url || "/" + path;
+  const changed = () => { p.state.galleryRev++; touch(); draw(); };
+
+  // Prepares a chosen file: resize/recompress, remember it for the next publish, return the info the markup needs.
+  async function ingest(file) {
+    say("מעבדת את הקובץ…");
+    try {
+      const isVideo = file.type.startsWith("video/");
+      if (isVideo) {
+        const v = await processVideo(file);
+        const name = "up-" + uid();
+        const path = `${mediaDir}/${name}.mp4`;
+        const posterPath = `${mediaDir}/${name}-poster.jpg`;
+        p.pending.set(path, { blob: file, commitPath: `incoming/${mediaDir.replaceAll("/", "__")}__${name}.${v.ext}`, url: URL.createObjectURL(file) });
+        p.pending.set(posterPath, { blob: v.poster, commitPath: posterPath, url: URL.createObjectURL(v.poster) });
+        say("");
+        return { kind: "video", path, poster: posterPath, width: v.width, height: v.height };
+      }
+      const img = await processImage(file);
+      const path = `${mediaDir}/up-${uid()}.${img.ext}`;
+      p.pending.set(path, { blob: img.blob, commitPath: path, url: URL.createObjectURL(img.blob) });
+      say(`התמונה הוקטנה ל־${img.width}×${img.height} (${(img.blob.size / 1024).toFixed(0)}KB).`);
+      return { kind: "image", path, width: img.width, height: img.height };
+    } catch (e) {
+      say(e.message, true);
+      return null;
+    }
+  }
+
+  function mediaRow(root, el, canRemove) {
+    const info = mediaInfo(el);
+    const row = document.createElement("div");
+    row.className = "m";
+    const th = document.createElement(info.kind === "video" ? "video" : "img");
+    th.className = "mt";
+    if (info.kind === "video") {
+      th.muted = true;
+      th.preload = "metadata";
+      th.src = thumbSrc(info.src);
+      if (info.poster) th.poster = thumbSrc(info.poster);
+    } else {
+      th.src = thumbSrc(info.src);
+      th.alt = "";
+    }
+    const side = document.createElement("div");
+    side.className = "ms";
+    const alt = document.createElement("input");
+    alt.type = "text";
+    alt.value = info.alt;
+    alt.placeholder = info.kind === "video" ? "תיאור הוידאו (לנגישות)" : "תיאור התמונה (לנגישות)";
+    alt.addEventListener("input", () => { setAlt(el, alt.value); p.state.galleryRev++; touch(); });
+    const btns = document.createElement("div");
+    btns.className = "mb";
+    const rep = document.createElement("button");
+    rep.type = "button";
+    rep.textContent = "החלפה";
+    rep.addEventListener("click", () => pickFile("image/*,video/mp4,video/quicktime,video/webm", async f => {
+      const r = await ingest(f);
+      if (r) { replaceMedia(el, r); changed(); }
+    }));
+    btns.append(rep);
+    if (canRemove) {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.textContent = "הסרה";
+      del.addEventListener("click", () => { removeMedia(root, el); changed(); });
+      btns.append(del);
+    }
+    side.append(alt, btns);
+    row.append(th, side);
+    return row;
+  }
+
+  function addButton(label, index) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "add";
+    b.textContent = label;
+    b.addEventListener("click", () => pickFile("image/*,video/mp4,video/quicktime,video/webm", async f => {
+      const r = await ingest(f);
+      if (!r) return;
+      addBlock(p.model, index, r, "");
+      changed();
+    }));
+    return b;
+  }
+
+  function draw() {
+    wrap.replaceChildren();
+    const h = document.createElement("h4");
+    h.textContent = "גלריית הפרוייקט (תמונות וסרטונים)";
+    const note = document.createElement("div");
+    note.className = "gnote";
+    note.textContent = "אפשר להחליף ולהסיר תמונות וסרטונים, לשנות את סדר הבלוקים בגרירה או בחיצים, ולהוסיף תמונה או וידאו חדשים כבלוק ברוחב מלא. תמונות מוקטנות אוטומטית. סרטונים עד 20MB מכווצים אוטומטית אחרי הפרסום. כדאי לבדוק את הדף באתר אחרי שינוי מבנה.";
+    wrap.append(h, note);
+    if (p.model.hasCover && mediaIn(p.model.cover).length) {
+      const cov = document.createElement("div");
+      cov.className = "blk";
+      const t = document.createElement("div");
+      t.className = "bt";
+      t.textContent = "תמונת הכיסוי";
+      cov.append(t);
+      mediaIn(p.model.cover).forEach(el => cov.append(mediaRow(p.model.cover, el, false)));
+      wrap.append(cov);
+    }
+    const kids = blocksOf(p.model);
+    kids.forEach((blk, i) => {
+      const box = document.createElement("div");
+      box.className = "blk";
+      const top = document.createElement("div");
+      top.className = "bt";
+      const handle = document.createElement("span");
+      handle.className = "handle";
+      handle.textContent = "⠿";
+      handle.title = "גרירה לשינוי סדר";
+      handle.draggable = true;
+      handle.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.setDragImage(box, 10, 10); });
+      box.addEventListener("dragover", e => { e.preventDefault(); box.classList.add("over"); });
+      box.addEventListener("dragleave", () => box.classList.remove("over"));
+      box.addEventListener("drop", e => {
+        e.preventDefault();
+        box.classList.remove("over");
+        const from = Number(e.dataTransfer.getData("text/plain"));
+        if (Number.isInteger(from) && from !== i) { moveBlockTo(p.model, from, i); changed(); }
+      });
+      const label = document.createElement("span");
+      label.textContent = `בלוק ${i + 1}: ${blockSummary(blk)}`;
+      const ctr = document.createElement("span");
+      ctr.className = "bc";
+      const mk = (text, fn, disabled) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.disabled = !!disabled; b.addEventListener("click", fn); return b; };
+      ctr.append(
+        mk("↑", () => { if (moveBlock(p.model, i, -1)) changed(); }, i === 0),
+        mk("↓", () => { if (moveBlock(p.model, i, 1)) changed(); }, i === kids.length - 1),
+        mk("מחיקת בלוק", () => { if (confirm("למחוק את כל הבלוק הזה מהדף?")) { removeBlock(p.model, i); changed(); } }),
+      );
+      top.append(handle, label, ctr);
+      box.append(top);
+      const media = mediaIn(blk);
+      media.forEach(el => box.append(mediaRow(p.model.root, el, true)));
+      if (!media.length) {
+        const e = document.createElement("div");
+        e.className = "empty";
+        e.textContent = "בלוק טקסט בלבד (הטקסט נערך למעלה).";
+        box.append(e);
+      }
+      box.append(addButton("הוספת תמונה או וידאו אחרי הבלוק הזה", i));
+      wrap.append(box);
+    });
+    if (!kids.length) wrap.append(addButton("הוספת תמונה או וידאו", -1));
+  }
+  draw();
+  return wrap;
 }
 
 function buildPageCard(pg) {
@@ -318,7 +490,7 @@ async function load() {
     try {
       const html = await readText(entry.url);
       const page = parsePage(html);
-      return { entry, html, page, original: fresh(entry, page), state: clone(fresh(entry, page)) };
+      return { entry, html, page, original: fresh(entry, page), state: clone(fresh(entry, page)), model: makeModel(html), pending: new Map() };
     } catch (e) {
       if (/404/.test(e.message)) return null; // hidden projects whose page is not part of the site
       throw e;
@@ -342,13 +514,26 @@ async function publish() {
     if (latest !== scriptText) throw new Error("האתר השתנה מאז שפתחת את העמוד. תרענני את העמוד ותנסי שוב (השינויים שלך עדיין לא נשמרו).");
     const lines = [...parsed.lines];
     const files = [];
+    const uploads = [];
     const notes = [];
     for (const p of projects.filter(isChanged)) {
-      const r = applyProject({ line: lines[p.entry.index], page: p.html, current: p.entry, edit: p.state, stem: p.entry.url.replace(/\.html$/, "") });
+      let edit = p.state;
+      if (p.state.galleryRev) {
+        applyTileTexts(p.model, p.state.tiles, p.original.tiles);
+        edit = { ...p.state, tiles: p.original.tiles };
+      }
+      const r = applyProject({ line: lines[p.entry.index], page: p.html, current: p.entry, edit, stem: p.entry.url.replace(/\.html$/, "") });
       lines[p.entry.index] = r.line;
-      if (r.changedPage) files.push({ path: p.entry.url, text: r.page });
+      let outPage = r.page;
+      if (p.state.galleryRev) {
+        outPage = applyModel(outPage, p.model);
+        for (const [path, item] of p.pending) {
+          if (outPage.includes(path)) uploads.push(item);
+        }
+      }
+      if (outPage !== p.html) files.push({ path: p.entry.url, text: outPage });
       files.push(...r.files);
-      notes.push(`${p.state.title}: ${r.notes.join(", ") || "עדכון"}`);
+      notes.push(`${p.state.title}: ${r.notes.join(", ") || (p.state.galleryRev ? "עדכון גלריה" : "עדכון")}`);
     }
     for (const pg of pages.filter(isPageChanged)) {
       const r = applyPageTexts(pg.html, pg.spec, pg.state);
@@ -356,15 +541,21 @@ async function publish() {
       notes.push(`${pg.spec.label}: ${r.notes.join(", ") || "עדכון"}`);
     }
     files.push({ path: "script.js", text: lines.join(parsed.eol) });
+    const post = body => api("/api/commit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    // large videos go one per request so the server never holds several at once
+    const videos = uploads.filter(u => u.commitPath.startsWith("incoming/"));
+    const small = uploads.filter(u => !u.commitPath.startsWith("incoming/"));
+    for (const [i, v] of videos.entries()) {
+      say(`מעלה וידאו ${i + 1} מתוך ${videos.length}…`);
+      await post({ message: "Admin: upload video", files: [{ path: v.commitPath, base64: await blobToBase64(v.blob) }] });
+    }
+    for (const u of small) files.push({ path: u.commitPath, base64: await blobToBase64(u.blob) });
     say("מפרסמת…");
-    await api("/api/commit", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: "Admin: " + notes.join(" | ").slice(0, 150), files }),
-    });
-    say("נשמר ופורסם. האתר יתעדכן תוך כשתיים-שלוש דקות.");
+    await post({ message: "Admin: " + notes.join(" | ").slice(0, 150), files });
+    say(videos.length ? "נשמר ופורסם. סרטונים חדשים מכווצים אוטומטית, ולכן יופיעו באתר אחרי כחמש דקות." : "נשמר ופורסם. האתר יתעדכן תוך כשתיים-שלוש דקות.");
+    const keepMsg = msg.textContent;
     await load();
-    say("נשמר ופורסם. האתר יתעדכן תוך כשתיים-שלוש דקות.");
+    say(keepMsg);
   } catch (e) {
     say(e.message, true);
     refreshBar();
@@ -376,7 +567,7 @@ $("search").addEventListener("input", renderList);
 $("closeAll").addEventListener("click", () => { open.clear(); renderOpen(); });
 resetBtn.addEventListener("click", () => {
   if (!confirm("לבטל את כל השינויים שלא פורסמו?")) return;
-  projects.forEach(p => { p.state = clone(p.original); });
+  projects.forEach(p => { p.state = clone(p.original); p.model = makeModel(p.html); p.pending.clear(); });
   pages.forEach(pg => { pg.state = clone(pg.original); });
   render();
 });

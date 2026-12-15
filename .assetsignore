@@ -5,6 +5,7 @@ worker.js
 .gitattributes
 .git
 .github
+incoming
 node_modules
 package.json
 package-lock.json

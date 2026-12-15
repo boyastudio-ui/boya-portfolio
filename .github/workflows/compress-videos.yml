@@ -1,0 +1,51 @@
+name: compress-videos
+
+on:
+  push:
+    paths:
+      - "incoming/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compress-videos
+  cancel-in-progress: false
+
+jobs:
+  compress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Compress uploaded videos
+        run: |
+          shopt -s nullglob nocaseglob
+          count=0
+          for f in incoming/*.mp4 incoming/*.mov incoming/*.m4v incoming/*.webm; do
+            name=$(basename "$f")
+            target="${name//__//}"
+            target="${target%.*}.mp4"
+            mkdir -p "$(dirname "$target")"
+            for crf in 27 31 35; do
+              ffmpeg -y -loglevel error -i "$f" -an \
+                -vf "scale='min(1280,iw)':-2" \
+                -c:v libx264 -preset slow -crf "$crf" -pix_fmt yuv420p -movflags +faststart "$target"
+              size=$(stat -c%s "$target")
+              echo "$target crf=$crf size=$size"
+              if [ "$size" -lt 15000000 ]; then break; fi
+            done
+            git rm -q -f "$f"
+            count=$((count+1))
+          done
+          if [ "$count" -eq 0 ]; then exit 0; fi
+          git config user.name "BOYA Admin"
+          git config user.email "admin@boya-studio-ai.com"
+          git add -A
+          git commit -q -m "Compress uploaded videos [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase -q origin main && git push origin HEAD:main && break
+            sleep 5
+          done
