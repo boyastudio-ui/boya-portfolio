@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>משחק צבעים — הדגמה</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Arial, sans-serif;
+      color: #b3b3b3;
+      background: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px 0;
+    }
+
+    main {
+      width: 100%;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .intro {
+      margin: 0 0 18px;
+      color: #687087;
+      font-size: 15px;
+    }
+
+    .layout {
+      display: grid;
+      width: 100%;
+      margin: 0 auto;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 44px 12px;
+      direction: ltr;
+    }
+
+    .tile {
+      display: flex;
+      align-items: stretch;
+      direction: ltr;
+      width: 100%;
+      height: 112px;
+      min-width: 0;
+      min-height: 0;
+      gap: 4px;
+    }
+
+    .composition {
+      display: block;
+      flex: 1 1 auto;
+      width: 0;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .indicator {
+      display: flex;
+      align-items: stretch;
+      flex: 0 0 43px;
+      gap: 1px;
+      direction: ltr;
+      padding: 2px 0;
+      font-size: 10px;
+    }
+
+    .percentages {
+      display: flex;
+      flex-direction: column;
+      width: 38px;
+      align-items: flex-end;
+    }
+
+    .bar {
+      display: flex;
+      flex-direction: column;
+      width: 4px;
+      overflow: hidden;
+      border-radius: 2px;
+    }
+
+    .bar span {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .value {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex: 1 1 0;
+      min-height: 0;
+      color: #aeb4bf;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 700px) {
+      body {
+        display: block;
+        padding: 24px 18px;
+        overflow-x: auto;
+      }
+
+      main {
+        width: 920px;
+        margin: 0 auto;
+      }
+
+      .layout {
+        width: 1000px;
+      }
+    }
+
+    .source-data {
+      position: fixed;
+      top: 0;
+      left: -2000px;
+      width: 1920px;
+      height: 1080px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tile *,
+      .bar span {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="layout" id="layout" aria-label="עשרים ושמונה מלבנים עם חלוקות צבעים מונפשות"></section>
+    <div class="source-data" id="source-data" aria-hidden="true"><svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+
+      .cls-2 {
+        fill: #ecf3fd;
+      }
+
+      .cls-3 {
+        fill: #00dcfd;
+      }
+
+      .cls-4 {
+        fill: #2882ef;
+      }
+
+      .cls-5 {
+        fill: #0e1568;
+      }
+    </style>
+  </defs>
+  <rect class="cls-1" width="1920" height="1080"/>
+  <rect class="cls-4" x="553.4513" y="149.413" width="109.3225" height="137.1918"/>
+  <rect class="cls-4" x="725.6685" y="149.413" width="109.3225" height="137.1918"/>
+  <rect class="cls-2" x="379.6899" y="149.413" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="379.6899" y="257.9012" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="434.3511" y="257.9012" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="379.6899" y="228.9882" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="434.3511" y="228.9882" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="725.6685" y="218.0089" width="55.7626" height="68.5959"/>
+  <rect class="cls-3" x="904.83" y="149.413" width="109.3225" height="137.1918" transform="translate(1918.9825 436.0177) rotate(180)"/>
+  <rect class="cls-5" x="958.3898" y="218.0089" width="55.7626" height="68.5959" transform="translate(1972.5423 504.6136) rotate(180)"/>
+  <rect class="cls-5" x="1077.2651" y="148.606" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="1077.2651" y="257.0942" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1131.9263" y="257.0942" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1077.4949" y="228.1812" width="109.0926" height="29.0001"/>
+  <rect class="cls-5" x="1254.9928" y="148.606" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="1254.9928" y="228.1812" width="54.6612" height="57.913"/>
+  <rect class="cls-5" x="1309.654" y="257.0942" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1309.654" y="228.1812" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1431.6543" y="148.606" width="109.3225" height="79.5752" transform="translate(2972.6311 376.7872) rotate(180)"/>
+  <rect class="cls-3" x="1486.3155" y="228.1812" width="54.6612" height="57.913" transform="translate(3027.2923 514.2755) rotate(180)"/>
+  <rect class="cls-5" x="1431.6543" y="257.0942" width="54.6612" height="29.0001" transform="translate(2917.9699 543.1884) rotate(180)"/>
+  <rect class="cls-4" x="1431.6543" y="228.1812" width="54.6612" height="29.0001" transform="translate(2917.9699 485.3625) rotate(180)"/>
+  <rect class="cls-2" x="379.6899" y="364.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-4" x="379.6899" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="434.3511" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="379.6899" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="434.3511" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="379.6899" y="580.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="379.6899" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="434.3511" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="379.6899" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="434.3511" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="554.9942" y="364.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-4" x="554.9942" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="609.6555" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="554.9942" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="609.6555" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="727.1681" y="364.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-3" x="727.1681" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="781.8294" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-2" x="727.1681" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="781.8294" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="903.5859" y="364.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-5" x="903.5859" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="958.2472" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="903.5859" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="958.2472" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1078.5577" y="364.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="1078.5577" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1133.2189" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-2" x="1078.5577" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1133.2189" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-2" x="1254.6055" y="364.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-5" x="1254.6055" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1309.2667" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1254.6055" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1309.2667" y="415.0158" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1309.2667" y="386.1029" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1309.2667" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1431.4295" y="364.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="1431.4295" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1486.0908" y="472.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-2" x="1431.4295" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1486.0908" y="415.0158" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1486.0908" y="386.1029" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1486.0908" y="443.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="554.9942" y="580.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-4" x="554.9942" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="609.6555" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="554.9942" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="609.6555" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-2" x="727.1681" y="580.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-5" x="727.1681" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="781.8294" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="727.1681" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="781.8294" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="903.5859" y="580.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-3" x="903.5859" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="958.2472" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="903.5859" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="958.2472" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1078.5577" y="580.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="1078.5577" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1133.2189" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1078.5577" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1133.2189" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1254.6055" y="580.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="1254.6055" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1309.2667" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-2" x="1254.6055" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1309.2667" y="631.0158" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1309.2667" y="602.1029" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1309.2667" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1431.4295" y="580.3695" width="109.3225" height="79.5752"/>
+  <rect class="cls-3" x="1431.4295" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1486.0908" y="688.8577" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1431.4295" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1486.0908" y="631.0158" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1486.0908" y="602.1029" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1486.0908" y="659.9448" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="379.6899" y="793.2391" width="109.3225" height="79.5752"/>
+  <rect class="cls-4" x="379.6899" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="434.3511" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="379.6899" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="434.3511" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="554.9942" y="793.2391" width="109.3225" height="79.5752"/>
+  <rect class="cls-5" x="554.9942" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="609.6555" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="554.9942" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="609.6555" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="727.1681" y="793.2391" width="109.3225" height="79.5752"/>
+  <rect class="cls-3" x="727.1681" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="781.8294" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="727.1681" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="781.8294" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="903.5859" y="793.2391" width="109.3225" height="79.5752"/>
+  <rect class="cls-3" x="903.5859" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="958.2472" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="903.5859" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="958.2472" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1078.5577" y="793.2391" width="109.3225" height="79.5752"/>
+  <rect class="cls-2" x="1078.5577" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1133.2189" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-2" x="1078.5577" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1133.2189" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1254.6055" y="793.2391" width="109.3225" height="79.5752"/>
+  <rect class="cls-4" x="1254.6055" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1309.2667" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1254.6055" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1281.6538" y="822.1521" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1281.6538" y="793.2391" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1309.2667" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1431.4295" y="793.2391" width="109.3225" height="79.5752"/>
+  <rect class="cls-4" x="1431.4295" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-5" x="1486.0908" y="901.7273" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1431.4295" y="872.8143" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1486.0908" y="793.2391" width="54.6612" height="29.0001"/>
+  <rect class="cls-4" x="1457.0907" y="822.1521" width="54.6612" height="29.0001"/>
+  <rect class="cls-3" x="1498.9214" y="830.9837" width="54.6612" height="29.0001" transform="translate(680.7683 2371.7357) rotate(-90)"/>
+  <rect class="cls-5" x="1486.0908" y="872.8143" width="54.6612" height="29.0001"/>
+</svg></div>
+  </main>
+  <script>
+    const namespace = "http://www.w3.org/2000/svg";
+    const colors = {
+      light: "#ecf3fd",
+      navy: "#0e1568",
+      blue: "#2882ef",
+      green: "#00dcfd"
+    };
+    const colorKeys = Object.keys(colors);
+    const layout = document.getElementById("layout");
+    const sourceFrame = document.getElementById("source-data");
+    const tileWidth = 109.3225;
+    const tileHeight = 137.1918;
+    const columnCenters = [434.351, 608.112, 780.33, 959.491, 1131.926, 1309.654, 1486.316];
+    const rowCenters = [218.009, 432.965, 648.965, 861.835];
+    const sourceColors = {
+      "cls-2": "light",
+      "cls-3": "green",
+      "cls-4": "blue",
+      "cls-5": "navy"
+    };
+    const seam = 0.5;
+    const loopDuration = 12000;
+
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function nearestIndex(value, centers) {
+      return centers.reduce((bestIndex, center, index) =>
+        Math.abs(center - value) < Math.abs(centers[bestIndex] - value) ? index : bestIndex, 0);
+    }
+
+    function transformedRect(element, rootInverse) {
+      const box = element.getBBox();
+      const matrix = rootInverse.multiply(element.getCTM());
+      const points = [
+        [box.x, box.y],
+        [box.x + box.width, box.y],
+        [box.x, box.y + box.height],
+        [box.x + box.width, box.y + box.height]
+      ].map(([x, y]) => {
+        const point = new DOMPoint(x, y).matrixTransform(matrix);
+        return [point.x, point.y];
+      });
+      const xs = points.map(point => point[0]);
+      const ys = points.map(point => point[1]);
+      return {
+        x: Math.min(...xs),
+        y: Math.min(...ys),
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys)
+      };
+    }
+
+    function uniqueEdges(values) {
+      const sorted = values.map(value => clamp(value, 0, 100)).sort((a, b) => a - b);
+      const edges = [];
+      for (const value of sorted) {
+        const previous = edges[edges.length - 1];
+        if (previous !== undefined && value - previous < 0.2) {
+          if (previous === 0 || value === 100) {
+            edges[edges.length - 1] = previous === 0 ? 0 : 100;
+          } else {
+            edges[edges.length - 1] = (previous + value) / 2;
+          }
+        } else {
+          edges.push(value);
+        }
+      }
+      if (edges[0] !== 0) edges.unshift(0);
+      if (edges[edges.length - 1] !== 100) edges.push(100);
+      return edges;
+    }
+
+    function findCellColor(x, y, shapes) {
+      let color = null;
+      for (const shape of shapes) {
+        if (x >= shape.x && x <= shape.x + shape.width &&
+            y >= shape.y && y <= shape.y + shape.height) {
+          color = shape.color;
+        }
+      }
+      if (color) return color;
+
+      let closestShape = shapes[0];
+      let closestDistance = Infinity;
+      for (const shape of shapes) {
+        const dx = Math.max(shape.x - x, 0, x - shape.x - shape.width);
+        const dy = Math.max(shape.y - y, 0, y - shape.y - shape.height);
+        const distance = dx * dx + dy * dy;
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestShape = shape;
+        }
+      }
+      return closestShape.color;
+    }
+
+    function readSourceTiles(root) {
+      if (!root || root.localName !== "svg" || !root.getCTM()) {
+        throw new Error("The source SVG did not provide usable geometry.");
+      }
+      const rootInverse = root.getCTM().inverse();
+      const groups = Array.from({ length: 28 }, () => []);
+
+      for (const element of root.querySelectorAll("rect")) {
+        const className = Array.from(element.classList).find(name => sourceColors[name]);
+        if (!className) continue;
+
+        const rect = transformedRect(element, rootInverse);
+        const centerX = rect.x + rect.width / 2;
+        const centerY = rect.y + rect.height / 2;
+        const column = nearestIndex(centerX, columnCenters);
+        const row = nearestIndex(centerY, rowCenters);
+        groups[row * 7 + column].push({
+          ...rect,
+          color: sourceColors[className]
+        });
+      }
+
+      return groups.map((group, index) => {
+        if (group.length === 0) {
+          throw new Error(`The source SVG is missing rectangle ${index + 1}.`);
+        }
+        const originX = Math.min(...group.map(shape => shape.x));
+        const originY = Math.min(...group.map(shape => shape.y));
+        const shapes = group.map(shape => {
+          const x = clamp((shape.x - originX) / tileWidth * 100, 0, 100);
+          const y = clamp((shape.y - originY) / tileHeight * 100, 0, 100);
+          const right = clamp((shape.x + shape.width - originX) / tileWidth * 100, 0, 100);
+          const bottom = clamp((shape.y + shape.height - originY) / tileHeight * 100, 0, 100);
+          return {
+            x,
+            y,
+            width: Math.max(0, right - x),
+            height: Math.max(0, bottom - y),
+            color: shape.color
+          };
+        }).filter(shape => shape.width > 0 && shape.height > 0);
+        const xEdges = uniqueEdges(shapes.flatMap(shape => [shape.x, shape.x + shape.width]));
+        const yEdges = uniqueEdges(shapes.flatMap(shape => [shape.y, shape.y + shape.height]));
+        const cells = [];
+
+        for (let row = 0; row < yEdges.length - 1; row += 1) {
+          for (let column = 0; column < xEdges.length - 1; column += 1) {
+            const x = (xEdges[column] + xEdges[column + 1]) / 2;
+            const y = (yEdges[row] + yEdges[row + 1]) / 2;
+            cells.push({
+              row,
+              column,
+              color: findCellColor(x, y, shapes)
+            });
+          }
+        }
+
+        const uniqueColors = new Set(shapes.map(shape => shape.color));
+        const flatColor = uniqueColors.size === 1 ? shapes[0].color : null;
+        const overlayColor = flatColor
+          ? colorKeys.find(key => key !== flatColor)
+          : null;
+        return { index, xEdges, yEdges, cells, flatColor, overlayColor };
+      });
+    }
+
+    function makeTile(index, source) {
+      const tile = document.createElement("article");
+      tile.className = "tile";
+      tile.setAttribute("aria-label", `מלבן ${index + 1}`);
+
+      const composition = document.createElementNS(namespace, "svg");
+      composition.setAttribute("class", "composition");
+      composition.setAttribute("viewBox", "0 0 100 100");
+      composition.setAttribute("preserveAspectRatio", "none");
+      composition.setAttribute("role", "img");
+      composition.setAttribute("aria-label", "חלוקת צבעים בתנועה");
+
+      const cells = source.cells.map(cell => {
+        const rect = document.createElementNS(namespace, "rect");
+        rect.setAttribute("fill", colors[cell.color]);
+        composition.appendChild(rect);
+        return { ...cell, element: rect };
+      });
+      let overlay = null;
+      if (source.flatColor) {
+        overlay = document.createElementNS(namespace, "rect");
+        overlay.setAttribute("fill", colors[source.overlayColor]);
+        composition.appendChild(overlay);
+      }
+
+      const indicator = document.createElement("aside");
+      indicator.className = "indicator";
+      indicator.setAttribute("aria-label", "אחוזי הצבעים");
+      const percentages = document.createElement("div");
+      percentages.className = "percentages";
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.setAttribute("aria-hidden", "true");
+
+      const valueElements = {};
+      const barElements = {};
+      for (const key of colorKeys) {
+        const value = document.createElement("span");
+        value.className = "value";
+        valueElements[key] = value;
+        percentages.appendChild(value);
+
+        const segment = document.createElement("span");
+        segment.style.backgroundColor = colors[key];
+        barElements[key] = segment;
+        bar.appendChild(segment);
+      }
+
+      indicator.append(percentages, bar);
+      tile.append(indicator, composition);
+      layout.appendChild(tile);
+
+      return { ...source, cells, overlay, valueElements, barElements };
+    }
+
+    function displacedEdges(edges, phase, angle) {
+      return edges.map((edge, index) => {
+        if (index === 0 || index === edges.length - 1) return edge;
+        const clearance = Math.min(edge - edges[index - 1], edges[index + 1] - edge);
+        const edgePhase = phase + index * 1.17;
+        const movement = Math.sin(angle + edgePhase) - Math.sin(edgePhase);
+        return edge + clearance * 0.12 * movement;
+      });
+    }
+
+    function updateTile(tile, cycle) {
+      const speed = 1 + tile.index % 5;
+      const angle = 2 * Math.PI * cycle * speed;
+      const phase = tile.index * 0.73;
+      const xEdges = displacedEdges(tile.xEdges, phase + 0.4, angle);
+      const yEdges = displacedEdges(tile.yEdges, phase + 1.6, angle);
+      const areas = Object.fromEntries(colorKeys.map(key => [key, 0]));
+
+      for (const cell of tile.cells) {
+        const left = xEdges[cell.column];
+        const right = xEdges[cell.column + 1];
+        const top = yEdges[cell.row];
+        const bottom = yEdges[cell.row + 1];
+        const width = right - left;
+        const height = bottom - top;
+        const seamLeft = cell.column > 0 ? seam : 0;
+        const seamRight = cell.column < xEdges.length - 2 ? seam : 0;
+        const seamTop = cell.row > 0 ? seam : 0;
+        const seamBottom = cell.row < yEdges.length - 2 ? seam : 0;
+
+        cell.element.setAttribute("x", left - seamLeft);
+        cell.element.setAttribute("y", top - seamTop);
+        cell.element.setAttribute("width", width + seamLeft + seamRight);
+        cell.element.setAttribute("height", height + seamTop + seamBottom);
+        areas[cell.color] += width * height / 100;
+      }
+
+      if (tile.flatColor) {
+        const overlayWidth = 24 * (1 - Math.cos(angle)) / 2;
+        tile.overlay.setAttribute("x", "0");
+        tile.overlay.setAttribute("y", "0");
+        tile.overlay.setAttribute("width", overlayWidth);
+        tile.overlay.setAttribute("height", "100");
+        areas[tile.flatColor] -= overlayWidth;
+        areas[tile.overlayColor] += overlayWidth;
+      }
+
+      const rounded = {};
+      const correctionKey = colorKeys.reduce((largest, key) =>
+        areas[key] > areas[largest] ? key : largest, colorKeys[0]);
+      let roundedOthers = 0;
+      for (const key of colorKeys) {
+        if (key !== correctionKey) {
+          rounded[key] = Math.round(areas[key]);
+          roundedOthers += rounded[key];
+        }
+      }
+      rounded[correctionKey] = 100 - roundedOthers;
+
+      for (const key of colorKeys) {
+        const digits = String(rounded[key]).padStart(2, "0");
+        tile.valueElements[key].textContent = digits;
+        tile.valueElements[key].style.flexGrow = String(areas[key]);
+        tile.barElements[key].style.flexGrow = String(areas[key]);
+      }
+    }
+
+    let tiles = [];
+    let startTime;
+    let initialized = false;
+
+    function render(time) {
+      if (startTime === undefined) startTime = time;
+      const cycle = ((time - startTime) % loopDuration) / loopDuration;
+      tiles.forEach(tile => updateTile(tile, cycle));
+      requestAnimationFrame(render);
+    }
+
+    function showSourceError(error) {
+      console.error("Unable to load the original color composition.", error);
+      layout.textContent = "לא ניתן לטעון את הקומפוזיציה המקורית.";
+    }
+
+    function initializeSource() {
+      if (initialized) return;
+      const sourceRoot = sourceFrame.querySelector("svg");
+      if (!sourceRoot) {
+        showSourceError(new Error("The original SVG could not be found."));
+        return;
+      }
+      initialized = true;
+      try {
+        const sourceTiles = readSourceTiles(sourceRoot);
+        tiles = sourceTiles.map((source, index) => makeTile(index, source));
+        requestAnimationFrame(render);
+      } catch (error) {
+        showSourceError(error);
+      }
+    }
+
+    initializeSource();
+  </script>
+</body>
+</html>
