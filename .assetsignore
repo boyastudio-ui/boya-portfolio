@@ -1,0 +1,7 @@
+wrangler.jsonc
+.assetsignore
+.gitignore
+.gitattributes
+.git
+.github
+node_modules
