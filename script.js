@@ -193,7 +193,7 @@ const nextGrid = document.querySelector(".case-next-grid");
 
 if (nextGrid) {
   const currentIndex = allProjects.findIndex(project =>
-    project.url && normalizePath(new URL(project.url, window.location.href).pathname) === normalizePath(window.location.pathname)
+    project.url && normalizePath(new URL(project.url, document.baseURI).pathname) === normalizePath(window.location.pathname)
   );
   if (currentIndex === -1) {
     console.error("Current project is missing from the project list.");

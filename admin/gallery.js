@@ -45,6 +45,7 @@ export function mediaInfo(el) {
 }
 
 export function blockSummary(el) {
+  if (el.matches("p.case-story")) return "פסקת טקסט";
   const media = mediaIn(el);
   const imgs = media.filter(m => m.tagName === "IMG").length;
   const vids = media.length - imgs;
@@ -168,4 +169,86 @@ export function applyModel(html, model) {
     out = out.slice(0, c.innerStart) + model.cover.innerHTML + out.slice(c.innerEnd);
   }
   return out;
+}
+
+// ---- New block layouts ("grid") ----
+
+export const PALETTE = [
+  { name: "ורוד", bg: "#f9c7d4", fg: "#5b2433" },
+  { name: "צהוב", bg: "#ffba16", fg: "#3b2d00" },
+  { name: "תכלת", bg: "#badbe4", fg: "#183143" },
+  { name: "מנטה", bg: "#b7ddd7", fg: "#253a38" },
+  { name: "סגול", bg: "#6865a8", fg: "#ffffff" },
+  { name: "כתום", bg: "#ff9f14", fg: "#ffffff" },
+  { name: "קורל", bg: "#f05171", fg: "#ffffff" },
+  { name: "שחור", bg: "#171719", fg: "#ffffff" },
+];
+
+export const LAYOUTS = [
+  { id: "full", label: "תמונה או וידאו ברוחב מלא", media: 1 },
+  { id: "two", label: "שתי תמונות זו לצד זו", media: 2 },
+  { id: "three", label: "שלוש תמונות בשורה", media: 3 },
+  { id: "grid4", label: "גריד של 4 תמונות (2×2)", media: 4, imagesOnly: true },
+  { id: "imgTileR", label: "תמונה משמאל וקובייה צבעונית מימין", media: 1 },
+  { id: "tileImgR", label: "קובייה צבעונית משמאל ותמונה מימין", media: 1 },
+  { id: "story", label: "פסקת טקסט גדולה", media: 0 },
+];
+
+function makeTile(d, index) {
+  const palette = PALETTE[index];
+  const tile = d.createElement("div");
+  tile.className = "case-mosaic-text case-editorial-small";
+  tile.setAttribute("data-new-tile", "");
+  tile.setAttribute("data-pal", String(index));
+  tile.style.background = palette.bg;
+  tile.style.color = palette.fg;
+  const c = d.createElement("div");
+  c.className = "case-text-content";
+  const h = d.createElement("h3");
+  h.textContent = "כותרת";
+  const p = d.createElement("p");
+  p.textContent = "טקסט קצר.";
+  c.append(h, p);
+  tile.append(c);
+  return tile;
+}
+
+export function makeLayoutBlock(d, layoutId, infos) {
+  const m = (info, cls) => makeMedia(d, info, "", cls);
+  const row = children => { const r = d.createElement("div"); r.className = "case-editorial"; r.append(...children); return r; };
+  switch (layoutId) {
+    case "full": return m(infos[0], "case-wide");
+    case "two": return row(infos.map(i => m(i, "case-editorial-half")));
+    case "three": return row(infos.map(i => m(i, "case-editorial-small")));
+    case "grid4": { const g = d.createElement("div"); g.className = "case-grid"; g.append(...infos.map(i => m(i, ""))); return g; }
+    case "imgTileR": return row([m(infos[0], "case-editorial-large"), makeTile(d, 0)]);
+    case "tileImgR": return row([makeTile(d, 2), m(infos[0], "case-editorial-large")]);
+    case "story": { const p = d.createElement("p"); p.className = "case-story"; p.textContent = "הטקסט שלכם כאן."; return p; }
+    default: throw new Error("unknown layout " + layoutId);
+  }
+}
+
+export function insertBlockAfter(model, index, el) {
+  const d = model.root.ownerDocument;
+  const kids = blocksOf(model);
+  const after = index >= 0 ? kids[index] : kids[kids.length - 1];
+  if (after) after.after(d.createTextNode("\n        "), el, d.createTextNode("\n        "));
+  else model.root.append(d.createTextNode("\n        "), el, d.createTextNode("\n      "));
+}
+
+// Tiles created in this session (not part of the original page); their text is edited directly in the DOM.
+export const newTilesIn = (model, blk) => [...blk.querySelectorAll(".case-text-content")].filter(t => !model.tileEls.includes(t));
+export const isNewTile = el => el.closest("[data-new-tile]");
+
+export const storyOf = el => el.matches?.("p.case-story") ? el : null;
+export const storyToText = inner => toText(inner.replace(/<strong>(.*?)<\/strong>/gs, "**$1**"));
+export const textToStory = text => toHtml(text).replace(/\*\*(.+?)\*\*/gs, "<strong>$1</strong>");
+
+export function setTileColor(blk, index) {
+  const tile = blk.querySelector("[data-new-tile]");
+  if (tile) { tile.style.background = PALETTE[index].bg; tile.style.color = PALETTE[index].fg; tile.setAttribute("data-pal", String(index)); }
+}
+
+export function markBlocks(model, on) {
+  blocksOf(model).forEach((el, i) => { if (on) el.setAttribute("data-blk", String(i)); else el.removeAttribute("data-blk"); });
 }

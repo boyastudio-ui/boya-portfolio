@@ -79,8 +79,24 @@ h4{margin:2px 0 0;font-size:14px;color:#444}
 .m .mb{display:flex;gap:6px}
 .add{justify-self:start;border-style:dashed}
 .close-card{justify-self:start;font:inherit;font-size:13px;border:0;background:none;color:var(--grey);cursor:pointer;padding:0}
-.layout .grid{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
-@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:260px}.layout .grid{grid-template-columns:1fr}}
+.layout .grid{grid-template-columns:repeat(auto-fill,minmax(520px,1fr))}
+.layout.with-preview{grid-template-columns:240px 1fr 460px}
+.layout:not(.with-preview) .preview{display:none}
+.preview{position:sticky;top:12px;height:calc(100vh - 100px);display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
+.pv-head{display:flex;align-items:center;gap:8px;font-size:14px}
+.pv-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pv-tools{display:flex;gap:4px}
+.pv-tools button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;cursor:pointer}
+.pv-tools button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pv-stage{position:relative;flex:1;overflow:hidden;border-radius:8px;background:#eee;direction:ltr}
+.pv-stage iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}
+.pv-note{font-size:12px;color:var(--grey)}
+.blk.flash{animation:flash 1.2s}
+@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--coral)}100%{box-shadow:none}}
+.addrow{display:flex;gap:6px;flex-wrap:wrap}
+.addrow select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:#fff;max-width:100%}
+@media (max-width:1250px){.layout.with-preview{grid-template-columns:240px 1fr}.layout.with-preview .preview{grid-column:1 / -1;position:static;height:70vh}}
+@media (max-width:900px){.layout,.layout.with-preview{grid-template-columns:1fr}.side{position:static;max-height:260px}.layout .grid{grid-template-columns:1fr}}
 @media (max-width:700px){.grid{grid-template-columns:1fr}.logos{grid-template-columns:1fr}}
 </style>
 </head>
@@ -90,17 +106,29 @@ h4{margin:2px 0 0;font-size:14px;color:#444}
   <span class="who" id="who"></span>
 </header>
 <p class="lead">לכל פרוייקט אפשר לערוך שם, לקוח, לוגואים, שיוכים, טקסט פתיח וטקסט לקוביות הצבעוניות, ולהסתיר אותו מהאתר. כרטיס ששונה מסומן בקו אדום. לחיצה על "פרסום" שומרת את הכל, והאתר מתעדכן תוך כשתיים-שלוש דקות.</p>
-<div class="layout">
+<div class="layout with-preview" id="layout">
   <aside class="side">
     <input type="text" id="search" placeholder="חיפוש פרוייקט…" aria-label="חיפוש פרוייקט">
     <div class="side-actions"><button type="button" id="closeAll">סגירת הכל</button></div>
     <div id="sideList" class="side-list"></div>
   </aside>
   <div class="grid" id="grid"></div>
+  <aside class="preview" id="preview" aria-label="תצוגה מקדימה">
+    <div class="pv-head">
+      <strong id="pvTitle">תצוגה מקדימה</strong>
+      <span class="pv-tools">
+        <button type="button" id="pvDesktop" class="on">מחשב</button>
+        <button type="button" id="pvMobile">נייד</button>
+      </span>
+    </div>
+    <div class="pv-stage" id="pvStage"><iframe id="pvFrame" title="תצוגה מקדימה של הדף"></iframe></div>
+    <div class="pv-note">לחיצה על אזור בתצוגה מדגישה את הבלוק שלו בעריכה, ומעבר עם העכבר על בלוק בעריכה מדגיש אותו בתצוגה.</div>
+  </aside>
 </div>
 <div class="bar">
   <button class="main" id="publish" type="button" disabled>פרסום באתר</button>
   <button id="reset" type="button" disabled>ביטול השינויים</button>
+  <button id="pvToggle" type="button">תצוגה מקדימה</button>
   <span class="msg" id="count"></span>
   <span class="msg" id="msg"></span>
 </div>

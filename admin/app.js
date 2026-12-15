@@ -1,5 +1,5 @@
-import { PAGE_SPECS, TAGS, applyPageTexts, applyProject, parsePage, parseScript, readPageTexts } from "./core.js";
-import { addBlock, applyModel, applyTileTexts, blockSummary, blocksOf, makeModel, mediaIn, mediaInfo, moveBlock, moveBlockTo, removeBlock, removeMedia, replaceMedia, setAlt } from "./gallery.js";
+import { PAGE_SPECS, TAGS, applyPageTexts, applyProject, parsePage, parseScript, readPageTexts, toHtml } from "./core.js";
+import { LAYOUTS, PALETTE, addBlock, applyModel, applyTileTexts, blockSummary, blocksOf, insertBlockAfter, makeLayoutBlock, makeModel, markBlocks, mediaIn, mediaInfo, moveBlock, moveBlockTo, newTilesIn, removeBlock, removeMedia, replaceMedia, setAlt, setTileColor, storyToText, textToStory } from "./gallery.js";
 import { blobToBase64, processImage, processVideo, uid } from "./media.js";
 
 const $ = id => document.getElementById(id);
@@ -129,12 +129,111 @@ const cards = new Map();
 const open = new Set();
 const sideList = $("sideList");
 
+// ---- Live preview of the page being edited ----
+const layoutEl = $("layout");
+const frame = $("pvFrame");
+const stage = $("pvStage");
+let activeKey = null;
+let lastRendered = null;
+let previewTimer = 0;
+let deviceW = 1280;
+
+function previewHtmlFor(key) {
+  const p = projects.find(x => x.entry.url === key);
+  let html;
+  if (p) {
+    applyTileTexts(p.model, p.state.tiles, p.original.tiles);
+    const r = applyProject({ line: parsed.lines[p.entry.index], page: p.html, current: p.entry, edit: { ...p.state, tiles: p.original.tiles }, stem: "preview" });
+    markBlocks(p.model, true);
+    html = applyModel(r.page, p.model);
+    markBlocks(p.model, false);
+    for (const [path, item] of p.pending) html = html.split(path).join(item.url);
+  } else {
+    const pg = pages.find(x => x.url === key);
+    html = applyPageTexts(pg.html, pg.spec, pg.state).html;
+  }
+  return html.replace("<head>", '<head><base href="/"><style>[data-blk].pv-hl{outline:4px solid #f05171!important;outline-offset:-4px}</style>');
+}
+
+function fitPreview() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w) return;
+  const k = w / deviceW;
+  frame.style.width = deviceW + "px";
+  frame.style.height = h / k + "px";
+  frame.style.transform = `scale(${k})`;
+}
+new ResizeObserver(fitPreview).observe(stage);
+
+function renderPreviewNow() {
+  if (!layoutEl.classList.contains("with-preview") || !activeKey) return;
+  let y = 0;
+  if (lastRendered === activeKey) { try { y = frame.contentWindow.scrollY || 0; } catch { y = 0; } }
+  lastRendered = activeKey;
+  const p = projects.find(x => x.entry.url === activeKey);
+  $("pvTitle").textContent = p ? p.state.title : (pages.find(x => x.url === activeKey)?.spec.label || "");
+  frame.onload = () => {
+    try {
+      const w = frame.contentWindow;
+      const restore = () => w.scrollTo(0, y);
+      restore();
+      setTimeout(restore, 300);
+      w.document.addEventListener("click", e => {
+        e.preventDefault();
+        const b = e.target.closest("[data-blk]");
+        if (b) focusEditorBlock(Number(b.getAttribute("data-blk")));
+      }, true);
+    } catch { /* preview is best effort */ }
+  };
+  if (frame.dataset.blob) URL.revokeObjectURL(frame.dataset.blob);
+  const blobUrl = URL.createObjectURL(new Blob([previewHtmlFor(activeKey)], { type: "text/html" }));
+  frame.dataset.blob = blobUrl;
+  frame.src = blobUrl;
+  fitPreview();
+}
+
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(renderPreviewNow, 700); }
+
+function setActive(key) {
+  if (activeKey === key) return;
+  activeKey = key;
+  renderPreviewNow();
+}
+
+function highlightBlock(key, i, scroll) {
+  if (key !== activeKey) return;
+  try {
+    const d = frame.contentDocument;
+    d.querySelectorAll(".pv-hl").forEach(e => e.classList.remove("pv-hl"));
+    const el = d.querySelector(`[data-blk="${i}"]`);
+    if (!el) return;
+    el.classList.add("pv-hl");
+    if (scroll) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  } catch { /* not loaded yet */ }
+}
+
+function focusEditorBlock(i) {
+  const box = cards.get(activeKey)?.querySelector(`.blk[data-i="${i}"]`);
+  if (!box) return;
+  box.scrollIntoView({ block: "center", behavior: "smooth" });
+  box.classList.remove("flash");
+  void box.offsetWidth;
+  box.classList.add("flash");
+}
+
+$("pvToggle").addEventListener("click", () => { layoutEl.classList.toggle("with-preview"); renderPreviewNow(); });
+$("pvDesktop").addEventListener("click", () => { deviceW = 1280; $("pvDesktop").classList.add("on"); $("pvMobile").classList.remove("on"); fitPreview(); });
+$("pvMobile").addEventListener("click", () => { deviceW = 390; $("pvMobile").classList.add("on"); $("pvDesktop").classList.remove("on"); fitPreview(); });
+if (window.innerWidth < 1250) layoutEl.classList.remove("with-preview");
+
 function buildCard(p) {
   {
     const s = p.state;
     const card = document.createElement("article");
     card.className = "card";
-    const touch = () => { card.classList.toggle("changed", isChanged(p)); card.classList.toggle("off", s.hidden); refreshBar(); };
+    const touch = () => { card.classList.toggle("changed", isChanged(p)); card.classList.toggle("off", s.hidden); refreshBar(); if (activeKey === p.entry.url) schedulePreview(); };
+    card.addEventListener("pointerdown", () => setActive(p.entry.url));
+    card.addEventListener("focusin", () => setActive(p.entry.url));
     const onEdit = k => v => { s[k] = v; touch(); };
 
     const head = document.createElement("div");
@@ -300,17 +399,33 @@ function buildGallery(p, touch) {
   }
 
   function addButton(label, index) {
+    const wrapAdd = document.createElement("div");
+    wrapAdd.className = "addrow";
+    const sel = document.createElement("select");
+    LAYOUTS.forEach(l => { const o = document.createElement("option"); o.value = l.id; o.textContent = l.label; sel.append(o); });
     const b = document.createElement("button");
     b.type = "button";
     b.className = "add";
     b.textContent = label;
-    b.addEventListener("click", () => pickFile("image/*,video/mp4,video/quicktime,video/webm", async f => {
-      const r = await ingest(f);
-      if (!r) return;
-      addBlock(p.model, index, r, "");
-      changed();
-    }));
-    return b;
+    b.addEventListener("click", () => {
+      const layout = LAYOUTS.find(l => l.id === sel.value);
+      const place = infos => { insertBlockAfter(p.model, index, makeLayoutBlock(p.model.root.ownerDocument, layout.id, infos)); changed(); };
+      if (!layout.media) { place([]); return; }
+      const input = document.createElement("input");
+      input.type = "file";
+      input.multiple = layout.media > 1;
+      input.accept = layout.imagesOnly ? "image/*" : "image/*,video/mp4,video/quicktime,video/webm";
+      input.addEventListener("change", async () => {
+        const files = [...input.files];
+        if (files.length !== layout.media) { say(`הסידור "${layout.label}" דורש בדיוק ${layout.media} קבצים. נבחרו ${files.length}.`, true); return; }
+        const infos = [];
+        for (const f of files) { const r = await ingest(f); if (!r) return; infos.push(r); }
+        place(infos);
+      });
+      input.click();
+    });
+    wrapAdd.append(sel, b);
+    return wrapAdd;
   }
 
   function draw() {
@@ -335,6 +450,8 @@ function buildGallery(p, touch) {
     kids.forEach((blk, i) => {
       const box = document.createElement("div");
       box.className = "blk";
+      box.dataset.i = String(i);
+      box.addEventListener("mouseenter", () => highlightBlock(p.entry.url, i, false));
       const top = document.createElement("div");
       top.className = "bt";
       const handle = document.createElement("span");
@@ -353,6 +470,9 @@ function buildGallery(p, touch) {
       });
       const label = document.createElement("span");
       label.textContent = `בלוק ${i + 1}: ${blockSummary(blk)}`;
+      label.style.cursor = "pointer";
+      label.title = "הצגה בתצוגה המקדימה";
+      label.addEventListener("click", () => highlightBlock(p.entry.url, i, true));
       const ctr = document.createElement("span");
       ctr.className = "bc";
       const mk = (text, fn, disabled) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.disabled = !!disabled; b.addEventListener("click", fn); return b; };
@@ -365,16 +485,34 @@ function buildGallery(p, touch) {
       box.append(top);
       const media = mediaIn(blk);
       media.forEach(el => box.append(mediaRow(p.model.root, el, true)));
+      newTilesIn(p.model, blk).forEach(tile => {
+        const tbox = document.createElement("div");
+        tbox.className = "tile";
+        const lbl = document.createElement("div");
+        lbl.className = "lbl";
+        lbl.textContent = "קובייה חדשה";
+        const colors = document.createElement("select");
+        PALETTE.forEach((c, ci) => { const o = document.createElement("option"); o.value = ci; o.textContent = "צבע: " + c.name; colors.append(o); });
+        const cur = Number(blk.querySelector("[data-new-tile]")?.getAttribute("data-pal") ?? 0);
+        colors.value = String(cur);
+        colors.addEventListener("change", () => { setTileColor(blk, Number(colors.value)); changed(); });
+        tbox.append(lbl, colors);
+        tile.querySelectorAll("h2,h3,p").forEach(el => tbox.append(field(el.tagName === "P" ? "טקסט" : "כותרת", el.textContent, v => { el.innerHTML = toHtml(v); p.state.galleryRev++; touch(); })));
+        box.append(tbox);
+      });
+      if (blk.matches("p.case-story")) {
+        box.append(field("טקסט (**מודגש** בין כוכביות כפולות)", storyToText(blk.innerHTML), v => { blk.innerHTML = textToStory(v); p.state.galleryRev++; touch(); }, true));
+      }
       if (!media.length) {
         const e = document.createElement("div");
         e.className = "empty";
         e.textContent = "בלוק טקסט בלבד (הטקסט נערך למעלה).";
         box.append(e);
       }
-      box.append(addButton("הוספת תמונה או וידאו אחרי הבלוק הזה", i));
+      box.append(addButton("הוספת בלוק אחרי הבלוק הזה", i));
       wrap.append(box);
     });
-    if (!kids.length) wrap.append(addButton("הוספת תמונה או וידאו", -1));
+    if (!kids.length) wrap.append(addButton("הוספת בלוק", -1));
   }
   draw();
   return wrap;
@@ -383,7 +521,9 @@ function buildGallery(p, touch) {
 function buildPageCard(pg) {
   const card = document.createElement("article");
   card.className = "card";
-  const touch = () => { card.classList.toggle("changed", isPageChanged(pg)); refreshBar(); };
+  const touch = () => { card.classList.toggle("changed", isPageChanged(pg)); refreshBar(); if (activeKey === pg.url) schedulePreview(); };
+  card.addEventListener("pointerdown", () => setActive(pg.url));
+  card.addEventListener("focusin", () => setActive(pg.url));
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "close-card";
@@ -414,6 +554,10 @@ function renderOpen() {
     n.textContent = "בוחרים פרוייקט מהרשימה כדי לערוך אותו. אפשר לסמן כמה פרוייקטים כדי לפתוח אותם במקביל.";
     grid.append(n);
   }
+  const keys = [...open];
+  if (!keys.includes(activeKey)) activeKey = null;
+  if (!activeKey && keys.length) activeKey = keys[0];
+  renderPreviewNow();
   renderList();
 }
 
