@@ -513,6 +513,30 @@ html.is-entering .page-transition[hidden] {
 .contact-form input:focus { border-color: #ff9f14; box-shadow: 0 0 0 4px rgba(255, 255, 255, .35); }
 .contact-form input.is-invalid { border-color: #ff9f14; }
 .contact-form-note { min-height: 20px; margin: 4px 0 0; font-size: 14px; }
+.thanks-dialog {
+  width: min(440px, calc(100vw - 40px));
+  padding: 40px 32px 32px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0,0,0,.35);
+}
+.thanks-dialog::backdrop { background: rgba(23,23,25,.6); backdrop-filter: blur(6px); }
+.thanks-dialog h2 { margin: 0 0 12px; font-size: 30px; font-weight: 500; }
+.thanks-dialog p { margin: 0 0 28px; font-size: 18px; }
+.thanks-close {
+  font: inherit;
+  font-size: 18px;
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 36px;
+  background: #f05171;
+  color: #fff;
+  cursor: pointer;
+}
+.thanks-close:hover, .thanks-close:focus-visible { background: #ff9f14; outline: none; }
 .contact-submit {
   justify-self: left;
   width: calc(100% / 3);

@@ -360,6 +360,12 @@ if (logoTrack) {
   });
 }
 
+const thanksDialog = document.querySelector("#thanksDialog");
+if (thanksDialog) {
+  thanksDialog.querySelector(".thanks-close").addEventListener("click", () => thanksDialog.close());
+  thanksDialog.addEventListener("click", event => { if (event.target === thanksDialog) thanksDialog.close(); });
+}
+
 const contactForm = document.querySelector("#contactForm");
 if (contactForm) {
   const note = document.querySelector("#contactNote");
@@ -393,7 +399,10 @@ if (contactForm) {
     }).then(res => {
       if (!res.ok) throw new Error(res.status);
       contactForm.reset();
-      note.textContent = "תודה! ההודעה נשלחה, ואחזור אליכם בקרוב.";
+      note.textContent = "";
+      const thanks = document.querySelector("#thanksDialog");
+      if (thanks) thanks.showModal();
+      else note.textContent = "תודה שפניתם אליי! אחזור אליכם בהקדם.";
     }).catch(() => {
       note.textContent = "השליחה נכשלה. אפשר לכתוב לי ישירות ל־boyastudio@gmail.com.";
     }).finally(() => {

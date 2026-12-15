@@ -105,7 +105,7 @@
           <label><span class="sr-only">שם מלא</span><input name="name" type="text" placeholder="שם מלא*" autocomplete="name" required></label>
         </div>
         <div class="contact-form-row">
-          <label><span class="sr-only">אימייל</span><input name="email" type="email" placeholder="אימייל*" autocomplete="email" dir="ltr" required></label>
+          <label><span class="sr-only">אימייל</span><input id="contactEmail" name="email" type="email" inputmode="email" placeholder="אימייל*" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" required></label>
           <label><span class="sr-only">שם העסק או המוצר</span><input name="business" type="text" placeholder="שם העסק או המוצר" autocomplete="organization"></label>
         </div>
         <label><span class="sr-only">תיאור קצר של הפרויקט</span><input name="description" type="text" placeholder="תיאור קצר של הפרויקט"></label>
@@ -127,6 +127,12 @@
       </div>
     </section>
   </main>
+
+  <dialog class="thanks-dialog" id="thanksDialog" aria-labelledby="thanksTitle">
+    <h2 id="thanksTitle">תודה שפניתם אליי!</h2>
+    <p>קיבלתי את ההודעה ואחזור אליכם בהקדם.</p>
+    <button class="thanks-close" type="button">סגירה</button>
+  </dialog>
 
   <footer>
     <p>© 2026 BOYA Studio</p>
