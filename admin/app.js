@@ -40,6 +40,7 @@ function refreshBar() {
   countEl.textContent = n ? `${n} פרוייקטים שונו` : "אין שינויים";
   publishBtn.disabled = !n;
   resetBtn.disabled = !n;
+  if (typeof renderList === "function" && sideList) renderList();
 }
 
 function field(labelText, value, onInput, multiline) {
@@ -120,9 +121,12 @@ function logoBox(titleText, s, prop, touch) {
   return root;
 }
 
-function render() {
-  grid.replaceChildren();
-  projects.forEach(p => {
+const cards = new Map();
+const open = new Set();
+const sideList = $("sideList");
+
+function buildCard(p) {
+  {
     const s = p.state;
     const card = document.createElement("article");
     card.className = "card";
@@ -192,10 +196,68 @@ function render() {
       tiles.append(box);
     });
 
-    card.append(head, logos, chips, lead, tilesTitle, tiles);
-    grid.append(card);
-    touch();
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "close-card";
+    closeBtn.textContent = "סגירת הכרטיס ✕";
+    closeBtn.addEventListener("click", () => { open.delete(p.entry.url); renderOpen(); });
+    card.append(closeBtn, head, logos, chips, lead, tilesTitle, tiles);
+    return card;
+  }
+}
+
+function renderOpen() {
+  grid.replaceChildren();
+  projects.filter(p => open.has(p.entry.url)).forEach(p => {
+    if (!cards.has(p.entry.url)) cards.set(p.entry.url, buildCard(p));
+    grid.append(cards.get(p.entry.url));
   });
+  if (!open.size) {
+    const n = document.createElement("div");
+    n.className = "notice";
+    n.textContent = "בוחרים פרוייקט מהרשימה כדי לערוך אותו. אפשר לסמן כמה פרוייקטים כדי לפתוח אותם במקביל.";
+    grid.append(n);
+  }
+  renderList();
+}
+
+function renderList() {
+  const q = $("search").value.trim().toLowerCase();
+  sideList.replaceChildren();
+  projects.forEach(p => {
+    const url = p.entry.url;
+    const text = (p.state.title + " " + p.state.client).toLowerCase();
+    if (q && !text.includes(q)) return;
+    const row = document.createElement("div");
+    row.className = "row" + (open.has(url) ? " open" : "") + (isChanged(p) ? " changed" : "") + (p.state.hidden ? " off" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = open.has(url);
+    cb.title = "פתיחה במקביל";
+    cb.setAttribute("aria-label", "פתיחה במקביל: " + p.state.title);
+    cb.addEventListener("change", () => { if (cb.checked) open.add(url); else open.delete(url); renderOpen(); });
+    const b = document.createElement("button");
+    b.type = "button";
+    const t = document.createElement("span");
+    t.className = "t";
+    t.textContent = p.state.title;
+    const c = document.createElement("span");
+    c.className = "c";
+    c.textContent = p.state.client + (p.state.hidden ? " · מוסתר" : "");
+    b.append(t, c);
+    b.addEventListener("click", () => { open.clear(); open.add(url); renderOpen(); window.scrollTo({ top: 0 }); });
+    row.append(cb, b);
+    sideList.append(row);
+  });
+}
+
+function render() {
+  cards.clear();
+  const keep = [...open].filter(u => projects.some(p => p.entry.url === u));
+  open.clear();
+  keep.forEach(u => open.add(u));
+  if (!open.size && projects.length) open.add(projects[0].entry.url);
+  renderOpen();
 }
 
 async function load() {
@@ -252,6 +314,8 @@ async function publish() {
 }
 
 publishBtn.addEventListener("click", publish);
+$("search").addEventListener("input", renderList);
+$("closeAll").addEventListener("click", () => { open.clear(); renderOpen(); });
 resetBtn.addEventListener("click", () => {
   if (!confirm("לבטל את כל השינויים שלא פורסמו?")) return;
   projects.forEach(p => { p.state = clone(p.original); });

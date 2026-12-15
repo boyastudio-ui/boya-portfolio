@@ -51,6 +51,21 @@ h4{margin:2px 0 0;font-size:14px;color:#444}
 .bar .msg{color:#555;font-size:14px}
 .bar .err{color:#c0182f}
 .notice{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;max-width:640px}
+.layout{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.side{position:sticky;top:12px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;gap:8px}
+.side-actions button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;cursor:pointer}
+.side-list{overflow:auto;display:grid;gap:4px;align-content:start;padding-inline-end:4px}
+.row{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 8px}
+.row input{width:16px;height:16px;accent-color:var(--coral)}
+.row button{font:inherit;text-align:start;border:0;background:none;cursor:pointer;padding:4px 2px;display:grid;gap:0;min-width:0}
+.row .t{font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .c{font-size:12px;color:var(--grey);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.open{border-color:var(--ink)}
+.row.changed{border-inline-start:4px solid var(--coral)}
+.row.off .t{opacity:.5}
+.close-card{justify-self:start;font:inherit;font-size:13px;border:0;background:none;color:var(--grey);cursor:pointer;padding:0}
+.layout .grid{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:260px}.layout .grid{grid-template-columns:1fr}}
 @media (max-width:700px){.grid{grid-template-columns:1fr}.logos{grid-template-columns:1fr}}
 </style>
 </head>
@@ -60,7 +75,14 @@ h4{margin:2px 0 0;font-size:14px;color:#444}
   <span class="who" id="who"></span>
 </header>
 <p class="lead">לכל פרוייקט אפשר לערוך שם, לקוח, לוגואים, שיוכים, טקסט פתיח וטקסט לקוביות הצבעוניות, ולהסתיר אותו מהאתר. כרטיס ששונה מסומן בקו אדום. לחיצה על "פרסום" שומרת את הכל, והאתר מתעדכן תוך כשתיים-שלוש דקות.</p>
-<div class="grid" id="grid"></div>
+<div class="layout">
+  <aside class="side">
+    <input type="text" id="search" placeholder="חיפוש פרוייקט…" aria-label="חיפוש פרוייקט">
+    <div class="side-actions"><button type="button" id="closeAll">סגירת הכל</button></div>
+    <div id="sideList" class="side-list"></div>
+  </aside>
+  <div class="grid" id="grid"></div>
+</div>
 <div class="bar">
   <button class="main" id="publish" type="button" disabled>פרסום באתר</button>
   <button id="reset" type="button" disabled>ביטול השינויים</button>
