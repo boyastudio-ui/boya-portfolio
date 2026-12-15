@@ -12,6 +12,9 @@
   "vars": {
     "GITHUB_OWNER": "boyastudio-ui",
     "GITHUB_REPO": "boya-portfolio",
-    "GITHUB_BRANCH": "main"
+    "GITHUB_BRANCH": "main",
+    "TEAM_DOMAIN": "cold-star-2047.cloudflareaccess.com",
+    "POLICY_AUD": "ce11774ba45f45ce608181a9c8105a5a2dc2842c4d7a3af5bc42c11f324e8c4d",
+    "ALLOWED_EMAILS": "boyastudio@gmail.com"
   }
 }
