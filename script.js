@@ -163,9 +163,10 @@ document.querySelector(".brand").addEventListener("click", event => {
   event.preventDefault();
   navigateWithTransition(event.currentTarget, document.querySelector(".hero"));
 });
+const normalizePath = path => path.replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/(.)\/$/, "$1");
 siteMenu.querySelectorAll("a").forEach(link => {
   link.addEventListener("click", event => {
-    const samePage = link.pathname === window.location.pathname;
+    const samePage = normalizePath(link.pathname) === normalizePath(window.location.pathname);
     const target = samePage ? document.getElementById(link.hash.slice(1)) : null;
     if ((target || !samePage) && shouldAnimateNavigation(event)) {
       event.preventDefault();
@@ -192,7 +193,7 @@ const nextGrid = document.querySelector(".case-next-grid");
 
 if (nextGrid) {
   const currentIndex = allProjects.findIndex(project =>
-    project.url && new URL(project.url, window.location.href).pathname === window.location.pathname
+    project.url && normalizePath(new URL(project.url, window.location.href).pathname) === normalizePath(window.location.pathname)
   );
   if (currentIndex === -1) {
     console.error("Current project is missing from the project list.");
