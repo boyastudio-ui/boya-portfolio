@@ -152,7 +152,7 @@ function previewHtmlFor(key) {
     const pg = pages.find(x => x.url === key);
     html = applyPageTexts(pg.html, pg.spec, pg.state).html;
   }
-  return html.replace("<head>", '<head><base href="/"><style>[data-blk].pv-hl{outline:4px solid #f05171!important;outline-offset:-4px}</style>');
+  return html.replace("<head>", `<head><base href="${location.origin}/"><style>[data-blk].pv-hl{outline:4px solid #f05171!important;outline-offset:-4px}</style>`);
 }
 
 function fitPreview() {
