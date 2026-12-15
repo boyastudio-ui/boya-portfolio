@@ -1,5 +1,5 @@
 const allProjects = [
-  { title: "HP Indigo Calendar", client: "HP Indigo", category: "Editorial Design", image: "assets/hp-calendar.jpg", description: "עיצוב לוח שנה עבור HP Indigo.", url: "hp-calendar.html", tags: ["מיתוג", "דפוס"] },
+  { title: "Calendar", client: "HP Indigo", category: "Editorial Design", image: "assets/hp-calendar.jpg", description: "עיצוב לוח שנה עבור HP Indigo.", url: "hp-calendar.html", tags: ["מיתוג", "דפוס"] },
   { title: "Inspirational journey", client: "HP Indigo", category: "Creative", image: "assets/hp-nonstop.jpg", description: "סרטון השראה לשפה החזותית של HP Indigo.", url: "hp-nonstop.html", tags: ["מיתוג", "דיגיטל", "AI"] },
   { title: "HP Champions", client: "HP Indigo", category: "Event Branding", image: "assets/hp-champions.jpg", description: "מיתוג חוויית מנהיגות עבור HP Indigo.", url: "hp-champions.html", tags: ["מיתוג", "מיתוג אירוע", "דפוס"] },
   { title: "HP MG2", client: "HP Industrial Print", category: "Branding", image: "assets/hp-mg2.jpg", description: "שפה חזותית למנהיגות עבור HP Industrial Print.", url: "hp-mg2.html", tags: ["מיתוג", "מיתוג אירוע", "דיגיטל", "דפוס"] },
